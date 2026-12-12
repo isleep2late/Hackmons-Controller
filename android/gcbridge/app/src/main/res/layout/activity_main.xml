@@ -375,6 +375,32 @@
             android:layout_height="wrap_content"
             android:text="@string/btn_ble_start" />
 
+        <!-- ===== Virtual controller for games ===== -->
+        <TextView
+            style="@style/SectionTitle"
+            android:text="@string/section_virtual" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:autoLink="web"
+            android:text="@string/virtual_hint"
+            android:textSize="12sp" />
+
+        <Switch
+            android:id="@+id/virtual_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:minHeight="48dp"
+            android:text="@string/virtual_switch" />
+
+        <TextView
+            android:id="@+id/virtual_status"
+            style="@style/MonoBlock"
+            android:autoLink="web" />
+
         <!-- ===== is2l Remote ===== -->
         <TextView
             style="@style/SectionTitle"

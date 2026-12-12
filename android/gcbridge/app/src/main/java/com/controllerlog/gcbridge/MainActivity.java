@@ -143,6 +143,7 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
     private TextView bleStatusView;
     private TextView accessibilityStatus;
     private TextView remoteStatus;
+    private TextView virtualStatus;
     private Spinner layoutSpinner;
     private String previewFamily;
     private String previewLayoutPref;
@@ -324,6 +325,7 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         hub.addListener(this);
         InputRouter.hold(this, this);
         RemoteFeed.hold(this, this);
+        VirtualPad.hold(this, this);
         RemoteFeed.screenFocus(hasWindowFocus());
         refreshDevices();
         refreshControllers();
@@ -345,6 +347,7 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         InputRouter.release(this);
         RemoteFeed.screenFocus(false);
         RemoteFeed.release(this);
+        VirtualPad.release(this);
         main.removeCallbacks(devicesRefresher);
         main.removeCallbacks(statusUpdater);
         statusUpdatePending = false;
@@ -973,6 +976,19 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
             scheduleStatusUpdate();
         });
 
+        virtualStatus = findViewById(R.id.virtual_status);
+        Switch virtualSwitch = findViewById(R.id.virtual_switch);
+        VirtualPad virtual = VirtualPad.get(this);
+        virtualSwitch.setChecked(virtual.isEnabled());
+        virtualSwitch.setOnCheckedChangeListener((button, checked) -> {
+            virtual.setEnabled(checked);
+            log("Virtual controller " + (checked ? "on" : "off"));
+            if (checked && ShizukuShell.state() == ShizukuShell.NEEDS_PERMISSION) {
+                ShizukuShell.requestPermission();
+            }
+            scheduleStatusUpdate();
+        });
+
         String[] names = LayoutStore.names(this);
         String[] entries = new String[names.length + 1];
         entries[0] = "auto";
@@ -1220,6 +1236,7 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         bleButton.setText(CaptureService.bleActive() ? R.string.btn_ble_stop : R.string.btn_ble_start);
         bleStatusView.setText("Bluetooth: " + CaptureService.bleStatus());
         remoteStatus.setText("Feed: " + RemoteFeed.get(this).status());
+        virtualStatus.setText("Virtual controller: " + VirtualPad.get(this).status());
         if (KeyCaptureService.isConnected()) {
             accessibilityStatus.setText(R.string.accessibility_on);
         } else if (KeyCaptureService.isEnabledInSettings(this)) {

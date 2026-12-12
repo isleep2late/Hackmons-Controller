@@ -9,6 +9,7 @@ import java.util.Map;
 final class PadClass {
 
     static final String RULE_IGNORED = "ignored";
+    static final String RULE_VIRTUAL = "gcbridge-virtual";
     static final String RULE_PROFILE = "profile";
     static final String RULE_AYN_GAMECUBE = "ayn-copy-gamecube";
     static final String RULE_AYN_PRO2 = "ayn-copy-pro2";

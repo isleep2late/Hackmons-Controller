@@ -64,7 +64,7 @@
     <string name="accessibility_label">GC Bridge button capture</string>
     <string name="accessibility_description">Logs controller button presses for the GC Bridge overlay and recordings while other apps are in front. It never changes or blocks the buttons and reads nothing from the screen.</string>
     <string name="section_usb_capture">USB capture (GC Bridge reads the controller)</string>
-    <string name="usb_capture_hint">Reads the Switch 2 GameCube / Pro controller directly over USB-C: full analog triggers, 250 reports per second, works in the background. While it runs Android has no gamepad for this controller, so use it to log the pad by itself, not while a game on this phone needs it. Stop it (or replug) to get the gamepad back.</string>
+    <string name="usb_capture_hint">Reads the Switch 2 GameCube / Pro controller directly over USB-C: full analog triggers, 250 reports per second, works in the background. While it runs Android has no gamepad for this controller, so a game on this phone sees a controller only while the virtual controller (the section below) is on. Stop it (or replug) to give the gamepad back to Android.</string>
     <string name="btn_usb_capture_start">Start USB capture</string>
     <string name="btn_usb_capture_stop">Stop USB capture</string>
     <string name="section_ble">Bluetooth capture (experimental)</string>
@@ -72,6 +72,9 @@
     <string name="btn_ble_start">Scan &amp; connect</string>
     <string name="btn_ble_stop">Disconnect</string>
     <string name="ble_unsupported">This device has no Bluetooth LE.</string>
+    <string name="section_virtual">Play games on this phone (virtual controller)</string>
+    <string name="virtual_hint">Android has no driver for the Switch 2 GameCube / Pro controller, so games get its buttons in the wrong order, no D-pad and a reversed stick, and nothing in "Set up this controller" changes that: set-up only corrects GC Bridge\'s own overlay and recordings. With this switch on, GC Bridge reads the controller itself (USB capture or Bluetooth capture) and gives games a virtual Xbox controller with everything in the right place. Creating a controller needs Shizuku, a separate free app that is started from Wireless debugging (no root): https://shizuku.rikka.app/download . Steps: 1) install and start Shizuku, 2) switch this on and allow GC Bridge when Shizuku asks, 3) start USB capture (or Bluetooth capture), 4) open the game. Needs Android 12 or newer.</string>
+    <string name="virtual_switch">Give games a virtual Xbox controller</string>
     <string name="section_remote">is2l Remote</string>
     <string name="remote_hint">is2l Remote is a separate program that lets you use a controller to play games remotely on your desktop: GC Bridge (Hackmons Controller) is where you set up, check and calibrate the controller, and is2l Remote carries it to the PC as a virtual Xbox-style controller. With is2l Remote or a game in front, GC Bridge sends only what USB capture and Bluetooth capture read; a controller that Android reads itself is left to is2l Remote.</string>
     <string name="remote_switch">Send this controller to is2l Remote</string>

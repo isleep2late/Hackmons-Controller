@@ -55,6 +55,13 @@ final class PadClassifier {
                              Set<String> ignore) {
         String key = id.deviceKey();
         PadClass base = classifyBuiltIn(id);
+        if (VirtualPadEvents.NAME.equals(id.name)) {
+            PadClass c = base.copy();
+            c.rule = PadClass.RULE_VIRTUAL;
+            c.reason = "GC Bridge's own virtual controller: a copy of the pad it already reads";
+            c.ignored = true;
+            return c;
+        }
         if (ignore != null && ignore.contains(key)) {
             PadClass c = base.copy();
             c.rule = PadClass.RULE_IGNORED;

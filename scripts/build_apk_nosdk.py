@@ -44,6 +44,15 @@ TOOLS = {
     "android.jar": ("https://repo1.maven.org/maven2/org/robolectric/android-all/"
                     "17-robolectric-15733970/android-all-17-robolectric-15733970.jar", None),
     "junit.jar": ("https://repo1.maven.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar", None),
+    # Shizuku client library (the virtual controller); versions as in app/build.gradle.kts
+    "shizuku-api.aar": ("https://repo1.maven.org/maven2/dev/rikka/shizuku/api/13.1.5/"
+                        "api-13.1.5.aar", None),
+    "shizuku-provider.aar": ("https://repo1.maven.org/maven2/dev/rikka/shizuku/provider/13.1.5/"
+                             "provider-13.1.5.aar", None),
+    "shizuku-aidl.aar": ("https://repo1.maven.org/maven2/dev/rikka/shizuku/aidl/13.1.5/"
+                         "aidl-13.1.5.aar", None),
+    "shizuku-shared.aar": ("https://repo1.maven.org/maven2/dev/rikka/shizuku/shared/13.1.5/"
+                           "shared-13.1.5.aar", None),
     "hamcrest.jar": ("https://repo1.maven.org/maven2/org/hamcrest/hamcrest-core/1.3/"
                      "hamcrest-core-1.3.jar", None),
 }
@@ -108,6 +117,9 @@ def dev_manifest(src: str, namespace: str) -> str:
     if authority not in src:
         raise SystemExit(f"the manifest has no {authority}; the DEV build cannot rename the provider")
     src = src.replace(authority, f'android:authorities="{namespace}{DEV_SUFFIX}.recordings"')
+    # Shizuku looks for the provider "<application id>.shizuku"
+    src = src.replace(f'android:authorities="{namespace}.shizuku"',
+                      f'android:authorities="{namespace}{DEV_SUFFIX}.shizuku"')
     attach = re.compile(r'\s*<intent-filter>\s*<action android:name="android\.hardware\.usb\.action\.'
                         r'USB_DEVICE_ATTACHED"\s*/>\s*</intent-filter>\s*<meta-data\s+android:name="android\.'
                         r'hardware\.usb\.action\.USB_DEVICE_ATTACHED"\s+android:resource="@xml/device_filter"\s*/>')
@@ -192,14 +204,26 @@ def build(tools: Path, test: bool, variant: str = "release") -> Path:
 
     # 2. java -> class -> dex
     srcs = java_files(APP / "src" / "main" / "java", build / "gen")
+    # library classes (the classes.jar of each .aar; none of them has resources). Their
+    # androidx annotations are not on Maven Central and are not needed to compile or run.
+    libs = []
+    for aar in sorted(tools.glob("*.aar")):
+        jar = build / (aar.stem + ".jar")
+        with zipfile.ZipFile(aar) as z:
+            jar.write_bytes(z.read("classes.jar"))
+        libs.append(jar)
+    if len(libs) < 4:
+        raise SystemExit("the Shizuku library is missing from the tools folder: run --fetch")
+
     # --release + classpath: javac refuses -bootclasspath for targets newer than 8. The
     # android.jar java.* classes are shadowed by the JDK's, which is fine for compiling.
     run(["javac", "--release", "17", "-encoding", "UTF-8", "-Xlint:all", "-Xlint:-options",
-         "-Xlint:-classfile", "-Xlint:-processing", "-cp", android_jar, "-d", build / "classes",
-         *srcs])
+         "-Xlint:-classfile", "-Xlint:-processing", "-cp",
+         os.pathsep.join(str(p) for p in (android_jar, *libs)), "-d", build / "classes", *srcs])
     classes = sorted((build / "classes").rglob("*.class"))
     run(["java", "-cp", tools / "r8lib.jar", "com.android.tools.r8.D8", "--release",
-         "--min-api", g["minSdk"], "--lib", android_jar, "--output", build / "dex", *classes])
+         "--min-api", g["minSdk"], "--lib", android_jar, "--output", build / "dex", *classes,
+         *libs])
 
     # 3. package: dex in, resources.arsc stored uncompressed (required from targetSdk 30)
     packed = build / "app-packed.apk"
@@ -224,7 +248,7 @@ def build(tools: Path, test: bool, variant: str = "release") -> Path:
     if test:
         (build / "test-classes").mkdir()
         cp = os.pathsep.join(str(p) for p in (build / "classes", tools / "junit.jar",
-                                              tools / "hamcrest.jar", android_jar))
+                                              tools / "hamcrest.jar", android_jar, *libs))
         tests = java_files(APP / "src" / "test" / "java")
         run(["javac", "--release", "17", "-encoding", "UTF-8", "-nowarn", "-cp", cp, "-d",
              build / "test-classes", *tests])

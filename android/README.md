@@ -2,7 +2,9 @@
 
 The Android side of Hackmons Controller. One app, four jobs (and since 0.3.0 a fifth, not yet
 tested: [handing the controller to is2l Remote](#play-on-your-pc-with-is2l-remote) to play on
-your PC):
+your PC; since 0.4.0 a sixth, also not yet tested: a
+[virtual Xbox controller](#play-games-on-the-phone-virtual-controller) so that games on the
+phone get the Switch 2 GameCube / Pro controller with the right buttons):
 
 1. **Log controller input on the phone** to the same `.ctlog` format the PC tools use, so a
    recording made on the phone opens in `controllerlog view`, `stats`, `render`, `convert` and
@@ -112,11 +114,68 @@ positive". The PC's `controllerlog live --adb` uses the same table. The same evi
 Nintendo-report (0x05) readers used by USB capture, Bluetooth capture and the PC: the
 GameCube's A, B, X, Y live in the bits of those names, so A is `south` and B is `west`.
 
+### Play games on the phone (virtual controller)
+
+**The problem.** Android has no driver for the Switch 2 GameCube / Pro controller. In gamepad
+mode its generic HID driver hands games the buttons in the report's own order (so A, B, X, Y
+and the triggers land on the wrong actions), the D-pad as four plain buttons instead of a
+D-pad, and the sticks with up and down reversed. Games such as Minecraft and Roblox have no
+way to correct that, and neither has **Set up this controller**: a profile changes what GC
+Bridge draws and records, never what another app receives.
+
+**The fix (0.4.0).** GC Bridge reads the controller itself and gives Android a second,
+virtual controller that looks like an Xbox 360 pad, which every game knows. Creating an
+input device is not allowed to ordinary apps, so this goes through
+[Shizuku](https://shizuku.rikka.app/download/), a separate free app that lets an app you
+approve act as Android's shell user. No root.
+
+**Status: partly tested; not yet with a real controller or a game.** Confirmed on devices:
+Android's `uinput` tool accepts GC Bridge's lines and registers an Xbox 360 pad (045e:028e)
+with Android's Xbox layout (Samsung, Android 13 and 17), and on an AYN Thor (Android 13) the
+app gets Shizuku's permission, creates the pad and keeps it up. Not confirmed: a controller's
+input passing through USB or Bluetooth capture to the pad, and a game reading it. On AYN
+handhelds the firmware shows the pad as its own 2020:0111 copy, as it does for any external
+controller. Please copy the log (Copy all) after trying it.
+
+Steps:
+
+1. Install Shizuku and start it the way its own screen explains (*Start via Wireless
+   debugging*: pair once, then Start). It stops when the phone restarts; start it again then.
+   Needs Android 12 or newer.
+2. In GC Bridge, section **Play games on this phone (virtual controller)**, switch on **Give
+   games a virtual Xbox controller** and answer *Allow* when Shizuku asks.
+3. Plug the controller in and tap **Start USB capture** (or use Bluetooth capture). The
+   status line should say `running, N updates sent to games`, and the **Controllers** section
+   lists "Xbox 360 Controller (GC Bridge)" with the rule `gcbridge-virtual`.
+4. Open the game. It sees one Xbox controller. Recording and the overlay keep working.
+
+What the status line says, and what to do:
+
+| Status | Meaning |
+|---|---|
+| `Shizuku is not running…` | install or start Shizuku (step 1) |
+| `waiting for you to allow GC Bridge in Shizuku` | switch off and on again to be asked, or allow GC Bridge inside Shizuku |
+| `ready, but no controller to copy` | start USB capture or Bluetooth capture |
+| `failed: …` | the reason is in the log; GC Bridge tries again every 3 seconds |
+
+Only controllers GC Bridge reads itself are copied. A controller Android already reads
+(Xbox, DualSense, 8BitDo, ...) is a gamepad of its own and needs none of this. On the
+GameCube controller the buttons arrive where they sit on an Xbox pad: A is A (bottom), B is
+X (left), X is B (right), Y is Y (top), Z is RB, the small ZL button is LB, and the L and R
+triggers are LT and RT.
+
+How it works: GC Bridge starts Android's `uinput -` tool through Shizuku, registers a pad
+with xpad's ids and events (045e:028e, the table of `controllerlog/output/uinput_pad.py`) so
+that Android applies its own Xbox 360 key layout, and writes one `inject` line per change
+(at most one per 4 ms, the whole state again every 500 ms). Switching off, or stopping every
+capture and leaving the screen, removes the pad.
+
 ### Using the controller in another app (RetroArch, emulators, games)
 
-GC Bridge never hands input to other apps: it reads controllers, it does not create one.
-An emulator sees a controller only if **Android itself** has it as a gamepad, so this is
-the order to check.
+Apart from the [virtual controller](#play-games-on-the-phone-virtual-controller) above, GC
+Bridge never hands input to other apps: it reads controllers, it does not create one.
+Without the virtual controller an emulator sees a controller only if **Android itself** has
+it as a gamepad, so this is the order to check.
 
 1. **Stop any capture.** While **USB capture** or **Bluetooth capture** runs, Android has no
    gamepad for that controller at all — USB capture claims the HID interface, and the
@@ -286,8 +345,8 @@ $env:ANDROID_HOME = "$env:USERPROFILE\Android\Sdk"
 
 The APK is `app\build\outputs\apk\debug\app-debug.apk`. `local.properties` (not in version
 control) holds `sdk.dir`. Versions: Android Gradle Plugin 9.4.1, Gradle 9.7.1, compileSdk 37,
-targetSdk 36, minSdk 29. Plain Java, framework views only, no library dependencies (JUnit for
-the tests). The Gradle build copies `controllerlog/layouts/*.json` into the APK's assets, so
+targetSdk 36, minSdk 29. Plain Java, framework views only, one library (the Shizuku client,
+for the virtual controller; JUnit for the tests). The Gradle build copies `controllerlog/layouts/*.json` into the APK's assets, so
 the overlay always matches the PC layouts.
 
 **Without the SDK** (a machine that can't reach dl.google.com, e.g. some cloud dev boxes):
@@ -329,6 +388,8 @@ android/gcbridge/app/src/main/java/com/controllerlog/gcbridge/
   CtlogWriter.java       the .ctlog writer
   CaptureService.java    foreground service: recording, overlay, USB/BLE readers, notification
   RemoteFeed.java        sends the active controller's state to is2l Remote (bound Messenger)
+  VirtualPad.java        the virtual Xbox pad for games; VirtualPadEvents.java its uinput lines
+  ShizukuShell.java      runs a command as the shell user through Shizuku
   KeyCaptureService.java accessibility service (system-wide buttons)
   RecordingStore.java    recording files, Downloads export; RecordingProvider.java for sharing
   Switch2Protocol.java   commands, report decoding, calibration, BLE packets (pure Java)

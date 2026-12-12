@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.4.0
+
+GC Bridge only (the APK, versionCode 7); the PC programs stay at 0.2.4.
+
+* **Play games on the phone with the Switch 2 GameCube / Pro controller: a virtual Xbox
+  controller.** Android has no driver for these pads, so games (Minecraft, Roblox, ...) got
+  the buttons in the report's own order, no D-pad (the pad sends it as four plain buttons) and
+  a reversed stick, and **Set up this controller** could not help: it only corrects GC
+  Bridge's own overlay and recordings. The new section **Play games on this phone (virtual
+  controller)** has the switch *Give games a virtual Xbox controller* (off by default,
+  remembered). With it on, whatever **USB capture** or **Bluetooth capture** reads is given to
+  Android as an Xbox 360 pad (045e:028e, "Xbox 360 Controller (GC Bridge)"): A/B/X/Y, LB/RB,
+  Start, sticks, analog triggers and a real D-pad, laid out the way every game expects.
+* It needs **[Shizuku](https://shizuku.rikka.app/download/)**, a separate free app started
+  from Wireless debugging (no root; start it again after each restart of the phone): an
+  ordinary app may not create an input device, Android's shell user may. GC Bridge runs
+  Android's own `uinput` tool through Shizuku and writes it one line per change, at most one
+  per 4 ms. Android 12 or newer. The status line says what is missing (Shizuku not running,
+  permission not given, no capture running).
+* A controller that Android reads itself is not copied (games would see two), and GC Bridge
+  ignores its own virtual pad (rule `gcbridge-virtual`).
+* The app now has its first library: the Shizuku client (`dev.rikka.shizuku:api` and
+  `provider` 13.1.5). `scripts/build_apk_nosdk.py --fetch` downloads it too.
+* **Partly tested on devices; not yet with a real controller or a game.** Confirmed: Android's
+  `uinput` tool accepts the exact lines GC Bridge writes and registers the pad as 045e:028e
+  with Android's Xbox layout (Samsung Android 13 and Android 17, fed over adb); on an AYN Thor
+  (Android 13, Shizuku 13.6) the app asks for Shizuku's permission, creates the pad itself and
+  keeps it up, and GC Bridge ignores it. The Thor's firmware re-exposes the pad as its own
+  2020:0111 copy, as it does for any external controller. **Not confirmed:** a controller's
+  input passing through USB capture or Bluetooth capture to the virtual pad, and a game
+  reading it. The JVM unit tests (`VirtualPadEventsTest`) cover the register and inject lines,
+  the Xbox key table, the D-pad hat and the status text. Please copy the log (Copy all) after
+  trying it; lines starting `Virtual controller:` and `uinput` are the ones that matter.
+
 ## v0.3.1
 
 GC Bridge only (the APK, versionCode 6); the PC programs stay at 0.2.4.

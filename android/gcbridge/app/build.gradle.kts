@@ -20,8 +20,8 @@ android {
         applicationId = "com.controllerlog.gcbridge"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.3.1"
+        versionCode = 7
+        versionName = "0.4.0"
     }
 
     compileOptions {
@@ -61,6 +61,10 @@ android {
 }
 
 dependencies {
+    // The virtual controller: Shizuku lets the app run Android's uinput tool as the shell
+    // user (ShizukuShell.java calls Shizuku.newProcess by reflection, hence the exact pin).
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")
 }
 
