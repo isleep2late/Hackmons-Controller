@@ -37,7 +37,7 @@ jobs:
           # The action's default list asks for a package ("tools") that no longer exists.
           packages: ""
       - name: Install SDK components
-        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
       - name: "Build (debug-signed, installs like any sideloaded APK)"
         working-directory: android/gcbridge
         run: |
