@@ -160,9 +160,10 @@ What the status line says, and what to do:
 
 Only controllers GC Bridge reads itself are copied. A controller Android already reads
 (Xbox, DualSense, 8BitDo, ...) is a gamepad of its own and needs none of this. On the
-GameCube controller the buttons arrive where they sit on an Xbox pad: A is A (bottom), B is
-X (left), X is B (right), Y is Y (top), Z is RB, the small ZL button is LB, and the L and R
-triggers are LT and RT.
+GameCube controller every face button arrives under its own letter (since 0.4.1): A is A, B is
+B, X is X, Y is Y. In 0.4.0 B and X went by position instead and came out swapped. Z is RB,
+the small ZL button is LB, and the L and R triggers are LT and RT. The Pro controller's face
+buttons go by position: its bottom button is A.
 
 How it works: GC Bridge starts Android's `uinput -` tool through Shizuku, registers a pad
 with xpad's ids and events (045e:028e, the table of `controllerlog/output/uinput_pad.py`) so

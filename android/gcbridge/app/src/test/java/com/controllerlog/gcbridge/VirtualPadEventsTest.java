@@ -71,7 +71,7 @@ public class VirtualPadEventsTest {
 
     @Test
     public void restIsAllZeroAndInjectsNothingNew() {
-        int[] rest = VirtualPadEvents.values(new Pad.State());
+        int[] rest = VirtualPadEvents.values(new Pad.State(), Pad.FAMILY_SWITCH);
         assertEquals(VirtualPadEvents.NUM_VALUES, rest.length);
         for (int v : rest) {
             assertEquals(0, v);
@@ -83,13 +83,52 @@ public class VirtualPadEventsTest {
     public void xboxXAndYUseXpadsSwappedCodes() {
         Pad.State s = new Pad.State();
         s.setButton(Pad.WEST, true);   // Xbox X
-        int[] rest = VirtualPadEvents.values(new Pad.State());
+        int[] rest = VirtualPadEvents.values(new Pad.State(), Pad.FAMILY_SWITCH);
         assertEquals("{\"id\":1,\"command\":\"inject\",\"events\":[1,307,1,0,0,0]}",
-                VirtualPadEvents.inject(1, rest, VirtualPadEvents.values(s)));
+                VirtualPadEvents.inject(1, rest, VirtualPadEvents.values(s, Pad.FAMILY_SWITCH)));
         s.clear();
         s.setButton(Pad.NORTH, true);  // Xbox Y
         assertEquals("{\"id\":1,\"command\":\"inject\",\"events\":[1,308,1,0,0,0]}",
-                VirtualPadEvents.inject(1, rest, VirtualPadEvents.values(s)));
+                VirtualPadEvents.inject(1, rest, VirtualPadEvents.values(s, Pad.FAMILY_SWITCH)));
+    }
+
+    private static String pressedKeys(String model, String family, int offset, int mask) {
+        byte[] report = new byte[Switch2Protocol.REPORT_LEN];
+        report[0] = 0x05;
+        report[offset] = (byte) mask;
+        Pad.State s = new Pad.State();
+        assertTrue(Switch2Protocol.parseInputReport(model, report, 0, report.length,
+                Switch2Protocol.Calibration.defaults(model), 0.0, s.buttons, s.axes));
+        int[] v = VirtualPadEvents.values(s, family);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < K; i++) {
+            if (v[i] != 0) {
+                sb.append(VirtualPadEvents.KEYS[i][1]).append(' ');
+            }
+        }
+        return sb.toString().trim();
+    }
+
+    @Test
+    public void gameCubeButtonsReachGamesUnderTheirOwnLetters() {
+        String gc = Switch2Protocol.MODEL_GAMECUBE;
+        assertEquals("A", "304", pressedKeys(gc, Pad.FAMILY_GAMECUBE, 5, 0x08));
+        assertEquals("B", "305", pressedKeys(gc, Pad.FAMILY_GAMECUBE, 5, 0x04));
+        assertEquals("X", "307", pressedKeys(gc, Pad.FAMILY_GAMECUBE, 5, 0x02));
+        assertEquals("Y", "308", pressedKeys(gc, Pad.FAMILY_GAMECUBE, 5, 0x01));
+        assertEquals("ZL", "310", pressedKeys(gc, Pad.FAMILY_GAMECUBE, 7, 0x80));
+        assertEquals("Z", "311", pressedKeys(gc, Pad.FAMILY_GAMECUBE, 5, 0x80));
+        assertEquals("Start", "315", pressedKeys(gc, Pad.FAMILY_GAMECUBE, 6, 0x02));
+        assertEquals("Home", "316", pressedKeys(gc, Pad.FAMILY_GAMECUBE, 6, 0x10));
+    }
+
+    @Test
+    public void proControllerFaceButtonsStayPositional() {
+        String pro = Switch2Protocol.MODEL_PRO;
+        assertEquals("B, bottom", "304", pressedKeys(pro, Pad.FAMILY_SWITCH, 5, 0x04));
+        assertEquals("A, right", "305", pressedKeys(pro, Pad.FAMILY_SWITCH, 5, 0x08));
+        assertEquals("Y, left", "307", pressedKeys(pro, Pad.FAMILY_SWITCH, 5, 0x01));
+        assertEquals("X, top", "308", pressedKeys(pro, Pad.FAMILY_SWITCH, 5, 0x02));
     }
 
     @Test
@@ -101,7 +140,7 @@ public class VirtualPadEventsTest {
         s.setAxis(Pad.RIGHT_X, 1000);
         s.setAxis(Pad.RIGHT_TRIGGER, 32767);
         s.setAxis(Pad.LEFT_TRIGGER, 16384);
-        int[] v = VirtualPadEvents.values(s);
+        int[] v = VirtualPadEvents.values(s, Pad.FAMILY_SWITCH);
         assertEquals(-32768, v[K + 1]);
         assertEquals(1000, v[K + 2]);
         assertEquals(128, v[K + 4]);
@@ -111,14 +150,14 @@ public class VirtualPadEventsTest {
         s.clear();
         s.setButton(Pad.DPAD_DOWN, true);
         s.setButton(Pad.DPAD_RIGHT, true);
-        v = VirtualPadEvents.values(s);
+        v = VirtualPadEvents.values(s, Pad.FAMILY_SWITCH);
         assertEquals(1, v[K + 6]);
         assertEquals(1, v[K + 7]);
     }
 
     @Test
     public void fullInjectSendsEveryValueOnceAndEndsWithSyn() {
-        String line = VirtualPadEvents.inject(1, null, VirtualPadEvents.values(new Pad.State()));
+        String line = VirtualPadEvents.inject(1, null, VirtualPadEvents.values(new Pad.State(), Pad.FAMILY_SWITCH));
         Map<String, Object> m = parse(line);
         List<?> events = (List<?>) m.get("events");
         assertEquals((VirtualPadEvents.NUM_VALUES + 1) * 3, events.size());

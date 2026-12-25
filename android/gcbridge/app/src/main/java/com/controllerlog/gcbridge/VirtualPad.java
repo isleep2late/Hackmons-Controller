@@ -353,7 +353,8 @@ final class VirtualPad implements InputHub.Listener {
         } else {
             snapshot.clear();      // nothing to copy: the pad rests
         }
-        int[] now = VirtualPadEvents.values(snapshot);
+        int[] now = VirtualPadEvents.values(snapshot,
+                source ? d.family : Pad.FAMILY_GENERIC);
         boolean repeat = repeatDue;
         repeatDue = false;
         String line = VirtualPadEvents.inject(DEVICE_ID, repeat ? null : last, now);

@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.4.1
+
+GC Bridge only (the APK, versionCode 8); the PC programs stay at 0.2.4.
+
+* **Virtual Xbox controller: B and X on the GameCube controller are no longer swapped.** 0.4.0
+  sent the face buttons by position, so the GameCube's B (left of A) reached games as Xbox X,
+  and its X (right of A) as Xbox B. Now each button arrives under the letter printed on it:
+  A is A, B is B, X is X, Y is Y. Z, ZL, L, R, Start, the D-pad and the sticks are unchanged,
+  and so is the Pro controller, whose face buttons still go by position.
+* If you swapped B and X in a game's own controller settings to work around this, undo that.
+* A user reports that 0.4.0's virtual controller works well in use apart from this swap. The
+  0.4.1 change itself is covered by the JVM unit tests (from the controller's report to the
+  Xbox key code), **not yet tried on a real controller or phone**.
+
 ## v0.4.0
 
 GC Bridge only (the APK, versionCode 7); the PC programs stay at 0.2.4.

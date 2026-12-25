@@ -50,11 +50,23 @@ final class VirtualPadEvents {
         return (v * 255 + Pad.AXIS_MAX / 2) / Pad.AXIS_MAX;
     }
 
+    static int source(int xboxButton, String family) {
+        if (Pad.FAMILY_GAMECUBE.equals(family)) {
+            if (xboxButton == Pad.EAST) {
+                return Pad.WEST;
+            }
+            if (xboxButton == Pad.WEST) {
+                return Pad.EAST;
+            }
+        }
+        return xboxButton;
+    }
+
     /** What the virtual pad should show for {@code state}; all zero is the pad at rest. */
-    static int[] values(Pad.State state) {
+    static int[] values(Pad.State state, String family) {
         int[] out = new int[NUM_VALUES];
         for (int i = 0; i < KEYS.length; i++) {
-            out[i] = state.buttons[KEYS[i][0]] != 0 ? 1 : 0;
+            out[i] = state.buttons[source(KEYS[i][0], family)] != 0 ? 1 : 0;
         }
         int a = KEYS.length;
         out[a] = Pad.clampAxis(state.axes[Pad.LEFT_X]);
