@@ -11,6 +11,7 @@ import android.bluetooth.BluetoothGattDescriptor;
 import android.bluetooth.BluetoothGattService;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
+import android.bluetooth.BluetoothStatusCodes;
 import android.bluetooth.le.BluetoothLeScanner;
 import android.bluetooth.le.ScanCallback;
 import android.bluetooth.le.ScanFilter;
@@ -563,7 +564,7 @@ final class Switch2Ble {
         boolean ok;
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                ok = g.writeDescriptor(d, value) == BluetoothGatt.GATT_SUCCESS;
+                ok = g.writeDescriptor(d, value) == BluetoothStatusCodes.SUCCESS;
             } else {
                 d.setValue(value);
                 ok = g.writeDescriptor(d);
@@ -589,7 +590,7 @@ final class Switch2Ble {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ok = g.writeCharacteristic(c, packet, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
-                        == BluetoothGatt.GATT_SUCCESS;
+                        == BluetoothStatusCodes.SUCCESS;
             } else {
                 c.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
                 c.setValue(packet);
