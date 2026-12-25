@@ -9,6 +9,11 @@ GC Bridge only (the APK, versionCode 8); the PC programs stay at 0.2.4.
   and its X (right of A) as Xbox B. Now each button arrives under the letter printed on it:
   A is A, B is B, X is X, Y is Y. Z, ZL, L, R, Start, the D-pad and the sticks are unchanged,
   and so is the Pro controller, whose face buttons still go by position.
+* **Coming from 0.4.0, uninstall it first.** The 0.4.0 APK was signed with a different key by
+  mistake, so Android refuses to install 0.4.1 over it. Uninstalling deletes GC Bridge's
+  recordings and settings: save recordings first with **Recordings… > Copy to Downloads**, and
+  allow GC Bridge in Shizuku again afterwards. 0.3.1 and 0.3.0 update in place. The release
+  build now uses their key and stops if the certificate is any other.
 * If you swapped B and X in a game's own controller settings to work around this, undo that.
 * A user reports that 0.4.0's virtual controller works well in use apart from this swap. The
   0.4.1 change itself is covered by the JVM unit tests (from the controller's report to the

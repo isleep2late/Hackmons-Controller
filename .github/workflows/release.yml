@@ -38,15 +38,20 @@ jobs:
           packages: ""
       - name: Install SDK components
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
-      - name: "Build (debug-signed, installs like any sideloaded APK)"
-        working-directory: android/gcbridge
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Build and unit tests (signed with the same key as 0.3.x)
         run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest assembleDebug
-      - name: Rename
+          python scripts/build_apk_nosdk.py --fetch
+          python scripts/build_apk_nosdk.py --test
+      - name: Check the signing certificate and rename
         run: |
+          APK=android/gcbridge/app/build/outputs/apk/nosdk/app-debug.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$APK" | tee certs.txt
+          grep -q 1e08a903aef9c3a721510b64ec764d01d3d094eb954161b62544ea8f187b5953 certs.txt
           VERSION=$(grep -oP 'versionName = "\K[^"]+' android/gcbridge/app/build.gradle.kts)
-          mkdir -p out && cp android/gcbridge/app/build/outputs/apk/debug/app-debug.apk "out/GCBridge-$VERSION.apk"
+          mkdir -p out && cp "$APK" "out/GCBridge-$VERSION.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: apk
